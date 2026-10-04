@@ -74,6 +74,26 @@ SLTextureDecoder --cache-dir "D:\FS Cache\texturecache" --limit 5 -v
 | closing the window does not work | a texture is still being decoded; the dialog says so - close it again in a moment (the window waits up to 15 s) |
 | the settings are odd / an old output path is stuck | delete `HKCU\Software\SLTextureDecoder\GUI` |
 
+## Interrupted runs, `.part` files and sanity limits
+
+* **The run stopped early (exit 10).** Ctrl+C is handled: the current record is
+  finished, the log line says `interrupted: stopping before record N` and the
+  summary ends with `[interrupted]`. Just start the same command again - every
+  file is renamed into place when it is complete, so the outputs that are there
+  are complete and the run resumes by skipping them.
+* **`*.part` files in the output directory.** Each PNG/`.j2c` is written as
+  `<name>.part` and renamed over the target when it is finished. A `.part` file
+  is therefore the leftovers of a killed run (Ctrl+C, power loss, `taskkill`),
+  never a valid output: it is safe to delete, and no later run mistakes it for a
+  finished PNG (that is why the file names of the outputs are unchanged).
+* **`record N ... announces a body of X bytes, which is not plausible` (exit 9)**
+  or `the codestream declares WxH with N component(s), which is not plausible`:
+  the entry or the cached block is corrupt (a flipped byte in the header is
+  enough). The record is skipped instead of allocating gigabytes; run with `-v`
+  to see the index and decode the texture in the viewer again.
+* **`the body file is missing or has another size than the record announces`
+  with `--dry-run`.** The dry run predicts the failure a real run would hit.
+
 ## Getting more information
 
 * `-v` (`Verbose log` in the GUI) logs one line per record: index, uuid, file

@@ -78,7 +78,7 @@ repository: [`docs/format-notes.md`](https://github.com/mindwork64/SLTextureDeco
 | 8 | CLI (`--cache-dir`, filters, progress) | done |
 | 9 | Batch conversion service (worker pool, resume) | done |
 | 10 | GUI (Qt 6 Widgets, dynamic) | done |
-| 11 | Robustness / error reporting | planned |
+| 11 | Robustness / error reporting | done |
 | 12 | Release build, static OpenJPEG | deferred |
 
 ## Requirements at a glance

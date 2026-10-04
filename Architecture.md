@@ -15,18 +15,18 @@ texture.cache   ──────────┐          │       (per record
 
 | Path | Namespace | Responsibility |
 | --- | --- | --- |
-| `src/utils/` | `sltcd` | `UUID`, `Error` hierarchy + `ErrorCode` (= exit codes), `Logger`, `FileUtils` (whole file / ranged reads, writes), `Constants.h` (format config) |
+| `src/utils/` | `sltcd` | `UUID`, `Error` hierarchy + `ErrorCode` (= exit codes), `Logger`, `FileUtils` (whole file / ranged reads, atomic writes through `<name>.part`), `Interrupt` (the flag a console Ctrl+C sets), `Constants.h` (format config *and* the sanity limits) |
 | `src/cache/CacheLayout.*` | `sltcd::cache` | where `texture.entries`, `texture.cache` and the `0..f` shards live, offset arithmetic (`index * 600`) |
 | `src/cache/TextureEntries.*` | `sltcd::cache` | parses the 44 byte header and the 28 byte records, `isComplete()` / `isPartial()` / `hasBody()` / `indexOf(uuid)` |
 | `src/cache/TextureAssembler.*` | `sltcd::cache` | reads the 600 byte block and the body file, concatenates them, validates the sizes |
 | `src/cache/TextureCacheReader.*` | `sltcd::cache` | `open(directory)`, `decodableIndices(completeOnly)`, `decode(index)` |
 | `src/jpeg2000/Jpeg2000Decoder.*` | `sltcd::jpeg2000` | OpenJPEG wrapper, strict for complete records and lenient for truncated ones, collects diagnostics |
 | `src/jpeg2000/ComponentConverter.*` | `sltcd::jpeg2000` | 1/2/3/4/5 component planes -> RGBA8, rejects subsampled components, warns when it drops a plane |
-| `src/png/PngWriter.*` | `sltcd::png` | libpng writer (8 bit RGBA, requires the four sizes to agree) |
+| `src/png/PngWriter.*` | `sltcd::png` | libpng writer (8 bit RGBA, requires the four sizes to agree); writes `<name>.part` and renames it, so a killed run leaves no truncated PNG |
 | `src/cli/` | `sltcd::cli` | option parser (`--cache-dir`, `--limit`, `--complete-only`, ...), help text, sequential `run()` - this is what `SLTextureDecoder.exe` uses |
 | `src/batch/BatchConverter.*` | `sltcd::batch` | parallel `run()` with a worker pool, `BatchOptions` / `BatchResult` / `BatchSummary` and progress callbacks |
 | `gui/` | `sltcd::gui` | `MainWindow` (Qt Widgets) and `BatchWorker` (the object on the worker `QThread`); `gui/main.cpp` also implements the headless `--batch` mode |
-| `tests/` | - | 12 gtest files, 66 tests, run through ctest |
+| `tests/` | - | 14 gtest files, 99 tests, run through ctest |
 
 ## The decoding path of one record
 
@@ -45,7 +45,12 @@ texture.cache   ──────────┐          │       (per record
    `<uuid>.partial.png`.
 
 A record that fails anywhere along this path is logged, counted and skipped - it
-never aborts a run.
+never aborts a run. Since stage 11 that also covers unexpected
+`std::exception`s (`std::bad_alloc` on a hostile record, `std::filesystem_error`)
+and the sizes are checked before the matching buffer is allocated: a record that
+announces a body beyond `kMaxBodySize` is refused before the file is read, and a
+codestream that announces an impossible geometry is refused after
+`opj_read_header()` - before OpenJPEG allocates one buffer per component.
 
 ## Threading model
 
@@ -57,12 +62,15 @@ never aborts a run.
 * builds the index list up front (`onlyIndex`, or `decodableIndices(completeOnly)`
   plus `limit`), so `--index` is range checked **before** any thread starts;
 * creates the output directory up front and fails fast with `WriteError` instead
-  of reporting the same error once per texture;
+  of reporting the same error once per texture (a `--dry-run` and an already
+  interrupted run create nothing);
 * hands out records through a `std::atomic<std::size_t>` cursor; the calling
   thread is one of the workers, so `--jobs 1` really is a single threaded run;
 * keeps the counters and the log lines under one `std::mutex` (log lines stay
   whole) and invokes the progress/result callbacks outside the critical section;
-* polls the `isCancelled` callback between records and stops cleanly.
+* polls the `isCancelled` callback and `interrupt::requested()` between records
+  and stops cleanly, which is how both the Cancel button and a console Ctrl+C
+  end a run: after the record in progress, never inside it.
 
 The pool size is `min(max(jobs or hardware_concurrency, 1), 32, selection size)`.
 OpenJPEG is used per call (own codec/stream objects, no shared state) and the
@@ -81,17 +89,18 @@ behind.
 
 * `ErrorCode` doubles as the process exit code: `Ok, Usage, CacheNotFound,
   EntryNotFound, CacheTooSmall, SizeMismatch, DecodeError, WriteError, IoError,
-  InvalidFormat` (table on **[Usage](Usage)**).
+  InvalidFormat, Interrupted` (table on **[Usage](Usage)**).
 * Per texture failures are caught inside the loop; the process exit code stays 0
   as long as nothing failed and becomes 6 (`DecodeError`) if at least one record
-  did.
+  did. An interrupted run reports 10 instead, so a script can tell "finished" from
+  "stopped early".
 * Only run level problems (unusable cache directory, unusable output directory)
   travel up as an exception and stop the whole run.
 
 ## Tests
 
 ```sh
-ctest --test-dir build --output-on-failure     # 66 tests
+ctest --test-dir build --output-on-failure     # 99 tests
 ```
 
 The suite is offline and needs no viewer cache: `tests/data/` holds a frozen
