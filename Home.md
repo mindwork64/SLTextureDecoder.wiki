@@ -81,6 +81,13 @@ repository: [`docs/format-notes.md`](https://github.com/mindwork64/SLTextureDeco
 | 11 | Robustness / error reporting | done |
 | 12 | Release build, static OpenJPEG | deferred |
 
+Stage 11 closed the robustness work: atomic output (`<name>.part` + rename), Ctrl+C with
+exit code 10, sanity limits before any allocation, and `--dry-run` (see
+**[Usage](Usage)**). What it left open is tracked as GitHub issues: the negative corpus
+and a decoder fuzzer, a machine-readable error report, CI with sanitizers and a
+clang-format check, and the live-cache safety work (sharing violations, "the cache
+changed while it was read").
+
 ## Requirements at a glance
 
 MSYS2 `mingw-w64-x86_64` toolchain with C++20, CMake >= 3.16, Ninja, OpenJPEG
