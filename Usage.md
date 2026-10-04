@@ -83,8 +83,9 @@ because the invocation is incomplete). `--help` exits with 0.
   announces an image larger than 8192x8192, a reversed image area or an
   implausible component count is rejected before OpenJPEG allocates the samples
   (see `src/utils/Constants.h`). The cache itself is only ever read.
-* **Sharing violations** of the viewer that has the cache open are not retried
-  yet - a record fails and is reported (see the open issue).
+* **Sharing violations** of the viewer that has the cache open are not retried yet - a
+  record fails and is reported ([issue #6](https://github.com/mindwork64/SLTextureDecoder/issues/6)
+  tracks the retry and the "the cache changed while it was read" check).
 
 ## Output naming
 
