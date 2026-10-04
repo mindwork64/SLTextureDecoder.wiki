@@ -8,6 +8,18 @@ SLTextureDecoder --cache-dir "D:\FS Cache\texturecache" --limit 5 -v
 "exit code: $LASTEXITCODE"
 ```
 
+## The build (CMake) fails
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `Could not find a configuration file for package "OpenJPEG" that is compatible with requested version "2.5"` and `.../OpenJPEGConfig.cmake, version: unknown` | the Debian/Ubuntu `libopenjp2-7-dev` package ships `OpenJPEGConfig.cmake` without a `OpenJPEGConfigVersion.cmake`, so CMake cannot compare versions | current `CMakeLists.txt` already falls back to an unversioned `find_package(OpenJPEG)`; if you still see it, you are on an older checkout - update, or set `-DOpenJPEG_DIR=<path with OpenJPEGConfig.cmake>` |
+| `Could NOT find OpenJPEG` / `Could NOT find PNG` | the `-dev` packages are missing | `sudo apt-get install libopenjp2-7-dev libpng-dev` |
+| `Could NOT find GTest` | the test sources are present but GoogleTest is not | `sudo apt-get install libgtest-dev`, or configure with `-DBUILD_TESTING=OFF` to skip the tests |
+| Qt 6 not found, GUI target skipped | `qt6-base-dev` is not installed | install it, or ignore it - the CLI and batch engine do not need Qt |
+
+On Windows (MSYS2) the same errors mean the `mingw-w64-x86_64-*` packages are
+missing; see **[Installation](Installation)**.
+
 ## Nothing is converted
 
 | Symptom | Cause | Fix |

@@ -36,6 +36,11 @@ it: a command line tool, a parallel batch engine and a Qt 6 desktop GUI.
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:/msys64/mingw64
 cmake --build build
 ctest --test-dir build --output-on-failure
+
+# build (Linux: GCC + distribution packages, no prefix path)
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
 ```
 
 ```powershell
@@ -90,11 +95,19 @@ changed while it was read").
 
 ## Requirements at a glance
 
-MSYS2 `mingw-w64-x86_64` toolchain with C++20, CMake >= 3.16, Ninja, OpenJPEG
-2.5.4, libpng 1.6.58, gtest 1.17 and - for the GUI - Qt 6 (`qt6-base`).
+**Windows (MSYS2):** `mingw-w64-x86_64` toolchain with C++20, CMake >= 3.16,
+Ninja, OpenJPEG 2.5.4, libpng 1.6.58, gtest 1.17 and - for the GUI - Qt 6
+(`qt6-base`).
 
 ```sh
 pacman -S --needed mingw-w64-x86_64-{toolchain,cmake,ninja,openjpeg2,libpng,gtest,qt6-base}
+```
+
+**Linux (Debian / Ubuntu):** `g++`, `cmake`, `ninja-build`, `libopenjp2-7-dev`,
+`libpng-dev`, `libgtest-dev` and - for the GUI - `qt6-base-dev`.
+
+```sh
+sudo apt-get install -y g++ cmake ninja-build libopenjp2-7-dev libpng-dev libgtest-dev qt6-base-dev
 ```
 
 See **[Installation](Installation)** for the details.

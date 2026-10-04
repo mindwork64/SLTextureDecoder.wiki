@@ -16,10 +16,29 @@
 pacman -S --needed mingw-w64-x86_64-{toolchain,cmake,ninja,openjpeg2,libpng,gtest,qt6-base}
 ```
 
+### Linux (Debian / Ubuntu)
+
+The same project builds against the distribution packages. Verified on Ubuntu
+24.04 / Linux Mint 22 with GCC 13, CMake 3.28 and Ninja.
+
+| Component | Package | Needed for |
+| --- | --- | --- |
+| GCC / C++20, CMake >= 3.16, Ninja | `g++`, `cmake`, `ninja-build` | everything |
+| OpenJPEG 2.5 | `libopenjp2-7-dev` | JPEG 2000 decoding |
+| libpng 1.6 | `libpng-dev` | PNG output |
+| GoogleTest | `libgtest-dev` | unit tests |
+| Qt 6 Widgets | `qt6-base-dev` | **optional**, GUI only |
+
+```sh
+sudo apt-get install -y g++ cmake ninja-build libopenjp2-7-dev libpng-dev libgtest-dev qt6-base-dev
+```
+
 Qt 6 is optional: without it the GUI target is skipped and the build stays green.
 `-DSLTCD_BUILD_GUI=OFF` turns it off explicitly.
 
 ## Build
+
+### Windows (MSYS2)
 
 Run these from an *MSYS2 MINGW64* shell (or any shell that has
 `C:\msys64\mingw64\bin` on `PATH`; the compiler, CMake and Ninja are all needed):
@@ -33,10 +52,28 @@ ctest --test-dir build --output-on-failure
 `-DCMAKE_PREFIX_PATH=C:/msys64/mingw64` is what lets `find_package` locate Qt 6,
 OpenJPEG and libpng; it is harmless if Qt 6 is not installed.
 
+### Linux (Debian / Ubuntu)
+
+The distribution packages are found without a prefix path:
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+`libopenjp2-7-dev` installs `OpenJPEGConfig.cmake` without a matching
+`OpenJPEGConfigVersion.cmake`, so the versioned `find_package(OpenJPEG 2.5)` is
+reported as "version: unknown" and rejected. `CMakeLists.txt` handles this by
+trying the versioned form first and falling back to the unversioned one when no
+version file is present.
+
 For a development build use `-DCMAKE_BUILD_TYPE=Debug` (the test suite is quick,
 ~3 s, and does not need a real cache: `tests/data/` holds a frozen slice).
 
 ## Products
+
+The binaries carry a `.exe` suffix in a Windows build and no suffix on Linux.
 
 | File | What it is |
 | --- | --- |
